@@ -1,0 +1,269 @@
+// LUSH.long is the Central Control Program for LUSH-DOS, the 16-Bit Operating System made with the LONG programming language.
+// It is critical to LUSH-DOS as a whole, and acts as the primary shell interface for user interaction. Tampering with LUSH.long
+// may lead to system instability or failure, so proceed with caution when making modifications. But if you do, have fun :3
+
+// Startsection and startprogram isn't even required, I know it makes my code look messy, but it helps me out for some reason, I've never coded before.
+
+
+startprogram 
+    Import["CHONKER.long"]
+    Import["RAMFS.long"]
+    Import["TRAPS.long"]
+    Set[RAMFS_DEBUG]= "0"
+    // Auto-create default RAMFS entry for pe.long (1 unit = 1024 bytes)
+    If[RAMFS_FILE_COUNT]="0"
+        Set[RAMFS_ARG_NAME]= "pe.long"
+        Set[RAMFS_ARG_SIZE]= "1"
+        CallFunction[RAMFS_Create]
+    EndIf
+    ClearScreen
+    startsection // Start
+        Set[OS]= "LUSH-DOS"
+    Label[DOS] // Welcome Message
+        Set[USER]= "HOST"
+        Set[SHELL]= "LogOS User Shell"
+        Set[FS]= "RAMFS"
+        Set[ALLOCATOR]= "CHONKER"
+        SetColor[BG]= LIGHTBLUE
+        SetColor[FG]= WHITE
+        FillLines[4]
+        DisplayText(DIRECT)= "===============================================================================" 
+        DisplayText(DIRECT)= "||  Welcome to LUSH-DOS  ||  Your 16-Bit Operating System made to be simple! ||"
+        DisplayText(DIRECT)= "===============================================================================" 
+        DisplayText(DIRECT)= "Developed by Logan Justice - https://github.com/BlackMegaLogan/LONG"
+        ResetColor
+        SetColor[BG]= BLACK
+        SetColor[FG]= WHITE
+        DisplayText(DIRECT)= "Type 'help' for a list of commands."
+        ResetColor
+    endsection
+    Goto[ShellLoop]
+    
+    startsection 
+        StartFunction[SYSTEMSTAT]  // SystemStat Function
+            DisplayText(DIRECT)= "===========SYSTEMSTAT==========="
+            DisplayText(DIRECT)= "Shell:        | <`SHELL`>"
+            DisplayText(DIRECT)= "OS:           | <`OS`>"
+            DisplayText(DIRECT)= "FS:           | <`FS`>"
+            DisplayText(DIRECT)= "Allocator:    | <`ALLOCATOR`>"
+            DisplayText(DIRECT)= "LONG Language |"
+            DisplayText(DIRECT)= "================================"
+            DisplayText(DIRECT)= "USERNAME: <`USER`>"
+        EndFunction
+    endsection
+    
+    startsection
+        StartFunction[HELP]
+            SetColor[BG]= BLACK
+            SetColor[FG]= LIGHTBLUE
+            DisplayText(DIRECT)= "Shell Commands:"
+            ResetColor
+            DisplayText(DIRECT)= "help, systemstat, info <...>, echo, clear, quit"
+            SetColor[BG]= BLACK
+            SetColor[FG]= LIGHTBLUE
+            DisplayText(DIRECT)= "Filesystem Commands:"
+            ResetColor
+            SetColor[BG]= BLACK
+            SetColor[FG]= WHITE
+            DisplayText(DIRECT)= "chonk"
+            DisplayText(DIRECT)= "ls, fscreate, fsdebug, run"
+            Goto[ShellLoop]
+        EndFunction
+    endsection
+    
+    startsection
+        DisplayText(DIRECT)= "LUSH-DOS Initialized. Type 'help' for a list of commands."
+        Label[ShellLoop] // Shell Preparation
+        SetColor[BG]= BLACK
+        SetColor[FG]= YELLOW
+        DisplayTextRaw(DIRECT)= "<`USER`>@LUSH-DOS=>"
+        ResetColor
+
+        SetColor[BG]= BLACK 
+        SetColor[FG]= WHITE
+        TrackInput[KEYBOARD]
+
+        SetColor[BG]= BLACK
+        SetColor[FG]= WHITE
+
+        Set[KNOWN]= "0"
+
+        // Shell Commands
+
+        If[INPUT]="systemstat"
+            CallFunction[SYSTEMSTAT]
+            Set[KNOWN]= "1"
+        EndIf
+        If[INPUT]="help" 
+            CallFunction[HELP]
+            Set[KNOWN]= "1"
+        EndIf
+        If[INPUT]="quit"
+            Goto[END]
+        EndIf
+        If[INPUT]="clear"
+            ClearScreen
+            Set[KNOWN]= "1"
+        EndIf
+        If[WORD1]="echo"
+            DisplayText(DIRECT)= "<`WORDREST`>"
+            Set[KNOWN]= "1"
+        EndIf
+
+
+        // CHONKER Commands
+        If[INPUT]="chonk"
+            DisplayText(DIRECT)= "CHONKER Commands:"
+            DisplayText(DIRECT)= "chonk_format, chonk_alloc, chonk_info"
+            Set[KNOWN]= "1"
+        EndIf
+        If[INPUT]="chonk_format"
+            CallFunction[CHONK_Format]
+            DisplayText(DIRECT)= "[CHONKER FORMATTED]"
+            Set[KNOWN]= "1"
+        EndIf
+        If[INPUT]="chonk_alloc"
+            CallFunction[CHONK_Alloc] -> ID
+            If[ID]="-1"
+                DisplayText(DIRECT)= "DISK FULL"
+            Else
+                DisplayText(DIRECT)= "ALLOCATED UNIT <`ID`>"
+            EndIf
+            Set[KNOWN]= "1"
+        EndIf
+        If[INPUT]="chonk_info"
+            DisplayText(DIRECT)= "TOTAL UNITS: <`CHONK_TOTAL_UNITS`>"
+            DisplayText(DIRECT)= "USED UNITS:  <`CHONK_USED_UNITS`>"
+            Set[KNOWN]= "1"
+        EndIf
+
+        // RAMFS Commands
+        If[INPUT]="ls"
+            CallFunction[RAMFS_List]
+            Set[KNOWN]= "1"
+        EndIf
+        If[INPUT]="fsdebug"
+            If[RAMFS_DEBUG]="0"
+                Set[RAMFS_DEBUG]= "1"
+                DisplayText(DIRECT)= "[RAMFS DEBUG ON]"
+            Else
+                Set[RAMFS_DEBUG]= "0"
+                DisplayText(DIRECT)= "[RAMFS DEBUG OFF]"
+            EndIf
+            Set[KNOWN]= "1"
+        EndIf
+        If[WORD1]="fscreate"
+            If[WORD3]=""
+                DisplayText(DIRECT)= "Usage: ramfs_create <name> <size>"
+                Set[KNOWN]= "1"
+            Else
+                If[RAMFS_DEBUG]="1"
+                    DisplayText(DIRECT)= "RAW=<`RAWINPUT`>"
+                    DisplayText(DIRECT)= "IN=<`INPUT`>"
+                    DisplayText(DIRECT)= "W1=<`WORD1`> W2=<`WORD2`> W3=<`WORD3`> WC=<`WORDCOUNT`>"
+                EndIf
+                Set[RAMFS_ARG_NAME]= WORD2
+                Set[RAMFS_ARG_SIZE]= WORD3
+                CallFunction[RAMFS_Create] -> RES
+                DisplayText(DIRECT)= "RAMFS_CREATE: <`RES`>"
+                Set[KNOWN]= "1"
+            EndIf
+        EndIf
+        If[WORD1]="run"
+            If[WORD2]="pe.long"
+                Run["pe.long"]
+                Set[KNOWN]= "1"
+            Else
+                DisplayText(DIRECT)= "[UNKNOWN: <`INPUT`>]"
+                Set[KNOWN]= "1"
+            EndIf
+        EndIf
+        // Info Commands
+        If[WORD1]="info"
+            Set[KNOWN]= "1"
+            If[WORD2]="help"
+                DisplayText(DIRECT)= "help: list all available commands."
+            Else
+                If[WORD2]="systemstat"
+                    SetColor[BG]= BLACK
+                    SetColor[FG]= YELLOW
+                    DisplayText(DIRECT)= "Systemstat is a Neofetch-like system information command that displays details about the LUSH-DOS environment, including shell, OS, filesystem, allocator, and LONG language info."       
+                Else
+                    If[WORD2]="info"
+                        DisplayText(DIRECT)= "info <command>: Command used to show detailed information about a specific command. Usage: info <command>"
+                    Else
+                        If[WORD2]="echo"
+                            DisplayText(DIRECT)= "echo <text>: print text back to the screen."
+                        Else
+                            If[WORD2]="clear"
+                                DisplayText(DIRECT)= "clear: clear the screen."
+                            Else
+                                If[WORD2]="quit"
+                                    DisplayText(DIRECT)= "quit: exit LUSH-DOS."
+                                Else
+                                    If[WORD2]="chonk"
+                                        SetColor[BG]= BLACK
+                                        SetColor[FG]= YELLOW
+                                        DisplayText(DIRECT)= "CHONKER is a basics memory allocator designed for LUSH-DOS."
+                                        DisplayText(DIRECT)= "It manages a fixed number of memory units, allowing for allocation and deallocation."
+                                        DisplayText(DIRECT)= "CHONKER provides basic functionality to check memory usage for LUSH-DOS."
+                                        DisplayText(DIRECT)= "There is no abbreviation for CHONKER, it's just because it's fat and chonky."
+                                        ResetColor
+                                        SetColor[BG]= BLACK
+                                        SetColor[FG]= LIGHTBLUE
+                                        DisplayText(DIRECT)= "Available CHONKER Commands:"
+                                        DisplayText(DIRECT)= "chonk_format, chonk_alloc, chonk_info"
+                                        ResetColor
+                                    Else
+                                        If[WORD2]="chonk_format"
+                                            DisplayText(DIRECT)= "chonk_format: format the CHONKER allocator."
+                                        Else
+                                            If[WORD2]="chonk_alloc"
+                                                DisplayText(DIRECT)= "chonk_alloc: allocate a unit in CHONKER."
+                                            Else
+                                                If[WORD2]="chonk_info"
+                                                    DisplayText(DIRECT)= "chonk_info: show CHONKER usage stats."
+                                                Else
+                                                    If[WORD2]="ls"
+                                                        DisplayText(DIRECT)= "ls: list RAMFS files."
+                                                    Else
+                                                        If[WORD2]="fscreate"
+                                                            DisplayText(DIRECT)= "fscreate <name> <size>: create a RAMFS file."
+                                                        Else
+                                                            If[WORD2]="fsdebug"
+                                                                DisplayText(DIRECT)= "fsdebug: toggle RAMFS debug output."
+                                                            Else
+                                                                If[WORD2]="run"
+                                                                    DisplayText(DIRECT)= "run pe.long: run the panic environment."
+                                                                Else
+                                                                    If[WORD2]=""
+                                                                        DisplayText(DIRECT)= "Usage: info <command>"
+                                                                    Else
+                                                                        DisplayText(DIRECT)= "Unknown command. Use: info <command>."
+                                                                    EndIf
+                                                                EndIf
+                                                            EndIf
+                                                        EndIf
+                                                    EndIf
+                                                EndIf
+                                            EndIf
+                                        EndIf
+                                    EndIf
+                                EndIf
+                            EndIf
+                        EndIf
+                    EndIf
+                EndIf
+            EndIf
+        EndIf
+
+        If[KNOWN]="0"
+            SetColor[BG]= LIGHTRED  
+            SetColor[FG]= WHITE
+            DisplayText(DIRECT)= "[UNKNOWN: <`INPUT`>]"
+        EndIf
+
+    Goto[ShellLoop]
+    endsection
+    Label[END]
+endprogram

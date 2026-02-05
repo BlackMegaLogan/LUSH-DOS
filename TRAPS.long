@@ -1,0 +1,66 @@
+startsection // TRAPS
+    Set[PANIC_SOURCE]= ""
+    Set[PANIC_MESSAGE]= ""
+
+    StartFunction[KernelPanic]
+        If[PANIC_SOURCE]=""
+            Set[PANIC_SOURCE]= "UNKNOWN"
+        EndIf
+
+        If[PANIC_MESSAGE]=""
+            Set[PANIC_MESSAGE]= "NO PANIC MESSAGE SET"
+        EndIf
+
+        SetColor[BG]= RED
+        SetColor[FG]= YELLOW
+        FillLines[5]
+        DisplayText(DIRECT)= "TRAPS has detected a critical error in your system!"
+        DisplayText(DIRECT)= "==================================================="   
+        DisplayText(DIRECT)= "Source: <`PANIC_SOURCE`>"
+        DisplayText(DIRECT)= "Message: <`PANIC_MESSAGE`>"
+        DisplayText(DIRECT)= "==================================================="
+
+        Set[I]= "0"
+        Label[TRAP_LOOP]
+        If[I]>=65535
+            Goto[TRAP_DONE]
+        EndIf
+        Set[I]= Math(<`I`>+1)
+        Goto[TRAP_LOOP]
+        Label[TRAP_DONE]
+    EndFunction
+
+    StartFunction[CHONK_Free]
+        // Use CHONK_ARG_ID as the input parameter for freeing.
+        Set[ID]= CHONK_ARG_ID
+        CallFunction[CHONK_Check]
+
+        If[ID]="0"
+            Set[PANIC_SOURCE]= "CHONKER"
+            Set[PANIC_MESSAGE]= "ATTEMPT TO FREE UNIT 0"
+            CallFunction[KernelPanic]
+        EndIf
+
+        If[CHONK_FREED_COUNT]>CHONK_USED_UNITS
+            Set[PANIC_SOURCE]= "CHONKER"
+            Set[PANIC_MESSAGE]= "FREED COUNT EXCEEDS USED UNITS"
+            CallFunction[KernelPanic]
+        EndIf
+
+        Set[CHONK_FREED_COUNT]= Math(<`CHONK_FREED_COUNT`>+1)
+        Return["OK"]
+    EndFunction
+endsection
+
+StartFunction[CHONK_Check]
+    If[ID]<"0"
+        CallFunction[KernelPanic]
+        DisplayText(DIRECT)= "NEGATIVE SPACE ID"
+    EndIf
+
+    If[ID]>=CHONK_USED_UNITS
+        CallFunction[KernelPanic]
+        DisplayText(DIRECT)= "INVALID SPACE ACCESS"
+    EndIf
+        Return["OK"]
+EndFunction

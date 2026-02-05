@@ -1,0 +1,153 @@
+// --- CHONK next-table (fixed size because no dynamic var names) ---
+Set[CHONK_NEXT_0]= "-1"
+Set[CHONK_NEXT_1]= "-1"
+Set[CHONK_NEXT_2]= "-1"
+Set[CHONK_NEXT_3]= "-1"
+Set[CHONK_NEXT_4]= "-1"
+Set[CHONK_NEXT_5]= "-1"
+Set[CHONK_NEXT_6]= "-1"
+Set[CHONK_NEXT_7]= "-1"
+
+// --- RAMFS file table (max 2 files) ---
+Set[RAMFS_MAX_FILES]= "2"
+Set[RAMFS_FILE_COUNT]= "0"
+
+Set[RAMFS_USED_0]= "0"
+Set[RAMFS_NAME_0]= ""
+Set[RAMFS_FIRST_0]= "-1"
+Set[RAMFS_SIZE_0]= "0"
+
+Set[RAMFS_USED_1]= "0"
+Set[RAMFS_NAME_1]= ""
+Set[RAMFS_FIRST_1]= "-1"
+Set[RAMFS_SIZE_1]= "0"
+
+// --- Helper: set CHONK_NEXT_<id> to CHONK_ARG_NEXT ---
+StartFunction[CHONK_SetNext]
+    If[CHONK_ARG_ID]="0"
+        Set[CHONK_NEXT_0]= CHONK_ARG_NEXT
+    EndIf
+    If[CHONK_ARG_ID]="1"
+        Set[CHONK_NEXT_1]= CHONK_ARG_NEXT
+    EndIf
+    If[CHONK_ARG_ID]="2"
+        Set[CHONK_NEXT_2]= CHONK_ARG_NEXT
+    EndIf
+    If[CHONK_ARG_ID]="3"
+        Set[CHONK_NEXT_3]= CHONK_ARG_NEXT
+    EndIf
+    If[CHONK_ARG_ID]="4"
+        Set[CHONK_NEXT_4]= CHONK_ARG_NEXT
+    EndIf
+    If[CHONK_ARG_ID]="5"
+        Set[CHONK_NEXT_5]= CHONK_ARG_NEXT
+    EndIf
+    If[CHONK_ARG_ID]="6"
+        Set[CHONK_NEXT_6]= CHONK_ARG_NEXT
+    EndIf
+    If[CHONK_ARG_ID]="7"
+        Set[CHONK_NEXT_7]= CHONK_ARG_NEXT
+    EndIf
+EndFunction
+
+// --- RAMFS_Create (name + units) ---
+// Uses: RAMFS_ARG_NAME, RAMFS_ARG_SIZE
+StartFunction[RAMFS_Create]
+    // normalize/validate size
+    If[RAMFS_ARG_SIZE]=""
+        Return["BAD_SIZE"]
+    EndIf
+    Set[RAMFS_SIZE_NUM]= Math(<`RAMFS_ARG_SIZE`>+0)
+    If[RAMFS_SIZE_NUM]=""
+        Set[RAMFS_SIZE_NUM]= RAMFS_ARG_SIZE
+    EndIf
+    If[RAMFS_DEBUG]="1"
+        DisplayText(DIRECT)= "DBG: ARG_SIZE=<`RAMFS_ARG_SIZE`> SIZE_NUM=<`RAMFS_SIZE_NUM`>"
+    EndIf
+    // NOTE: Avoid numeric < and > here; they appear unreliable in the current runtime.
+    If[RAMFS_SIZE_NUM]=""
+        Return["BAD_SIZE"]
+    EndIf
+    If[RAMFS_SIZE_NUM]="0"
+        Return["BAD_SIZE"]
+    EndIf
+
+    // find a free slot (0 or 1)
+    If[RAMFS_USED_0]="0"
+        Set[RAMFS_SLOT]= "0"
+    Else
+        If[RAMFS_USED_1]="0"
+            Set[RAMFS_SLOT]= "1"
+        Else
+            Return["NO_SLOTS"]
+        EndIf
+    EndIf
+
+    // allocate first unit
+    CallFunction[CHONK_Alloc] -> ID
+    If[ID]="-1"
+        Return["DISK_FULL"]
+    EndIf
+
+    Set[RAMFS_FIRST]= ID
+    Set[RAMFS_PREV]= ID
+    If[RAMFS_SIZE_NUM]="1"
+        Goto[ALLOC_DONE]
+    EndIf
+    Set[RAMFS_REMAIN]= Math(<`RAMFS_SIZE_NUM`>-1)
+
+    // allocate remaining units (avoid numeric comparisons)
+    Label[ALLOC_LOOP]
+    If[RAMFS_REMAIN]=""
+        Return["BAD_SIZE"]
+    EndIf
+    If[RAMFS_REMAIN]="0"
+        Goto[ALLOC_DONE]
+    EndIf
+    If[RAMFS_DEBUG]="1"
+        DisplayText(DIRECT)= "DBG: REMAIN=<`RAMFS_REMAIN`>"
+    EndIf
+    CallFunction[CHONK_Alloc] -> ID
+    If[ID]="-1"
+        Return["DISK_FULL"]
+    EndIf
+    Set[CHONK_ARG_ID]= RAMFS_PREV
+    Set[CHONK_ARG_NEXT]= ID
+    CallFunction[CHONK_SetNext]
+    Set[RAMFS_PREV]= ID
+    Set[RAMFS_REMAIN]= Math(<`RAMFS_REMAIN`>-1)
+    Goto[ALLOC_LOOP]
+
+    Label[ALLOC_DONE]
+    Set[CHONK_ARG_ID]= RAMFS_PREV
+    Set[CHONK_ARG_NEXT]= "-1"
+    CallFunction[CHONK_SetNext]
+
+    // store file record
+    If[RAMFS_SLOT]="0"
+        Set[RAMFS_USED_0]= "1"
+        Set[RAMFS_NAME_0]= RAMFS_ARG_NAME
+        Set[RAMFS_FIRST_0]= RAMFS_FIRST
+        Set[RAMFS_SIZE_0]= RAMFS_SIZE_NUM
+    EndIf
+    If[RAMFS_SLOT]="1"
+        Set[RAMFS_USED_1]= "1"
+        Set[RAMFS_NAME_1]= RAMFS_ARG_NAME
+        Set[RAMFS_FIRST_1]= RAMFS_FIRST
+        Set[RAMFS_SIZE_1]= RAMFS_SIZE_NUM
+    EndIf
+
+    Set[RAMFS_FILE_COUNT]= Math(<`RAMFS_FILE_COUNT`>+1)
+    Return["OK"]
+EndFunction
+
+// --- RAMFS_List ---
+StartFunction[RAMFS_List]
+    DisplayText(SHELL)= "RAMFS files:"
+    If[RAMFS_USED_0]="1"
+        DisplayText(SHELL)= "<`RAMFS_NAME_0`> size=<`RAMFS_SIZE_0`> first=<`RAMFS_FIRST_0`>"
+    EndIf
+    If[RAMFS_USED_1]="1"
+        DisplayText(SHELL)= "<`RAMFS_NAME_1`> size=<`RAMFS_SIZE_1`> first=<`RAMFS_FIRST_1`>"
+    EndIf
+EndFunction

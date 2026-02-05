@@ -1,0 +1,67 @@
+// LUSH-DOS Panic Environment (PE)
+
+SetColor[BG]= RED
+SetColor[FG]= WHITE
+ClearScreen
+DisplayText(DIRECT)= "LUSH-DOS PANIC ENVIRONMENT"
+DisplayText(DIRECT)= "==============================================================================="
+DisplayText(DIRECT)= "Panic Environment is the LUSH-DOS testing environment for triggering TRAPS."
+DisplayText(DIRECT)= "Don't be alarmed when when you see the TRAPS screen after using these commands,"
+DisplayText(DIRECT)= "as they are meant to cause system instability or crashes for testing purposes."
+DisplayText(DIRECT)= "Use with caution!"
+DisplayText(DIRECT)= "==============================================================================="
+DisplayText(DIRECT)= "Commands: help, test, neg, big, free0, freed_over, clear, exit"
+
+Label[PE_LOOP]
+DisplayTextRaw(DIRECT)= "LUSH-DOS_PE=>"
+TrackInput[KEYBOARD]
+
+If[INPUT]="help"
+    DisplayText(DIRECT)= "Panic Environment Commands:"
+    DisplayText(DIRECT)= "test"
+    DisplayText(DIRECT)= "neg"
+    DisplayText(DIRECT)= "big"
+    DisplayText(DIRECT)= "free0"
+    DisplayText(DIRECT)= "freed_over"
+    DisplayText(DIRECT)= "exit"
+EndIf
+
+If[INPUT]="test"
+    Set[PANIC_SOURCE]= "MANUAL TEST"
+    Set[PANIC_MESSAGE]= "Manual panic invoked"
+    CallFunction[KernelPanic]
+EndIf
+
+If[INPUT]="neg"
+    Set[ID]= "-1"
+    CallFunction[CHONK_Check]
+EndIf
+
+If[INPUT]="big"
+    Set[ID]= "9999"
+    CallFunction[CHONK_Check]
+EndIf
+
+If[INPUT]="free0"
+    Set[CHONK_ARG_ID]= "0"
+    CallFunction[CHONK_Free]
+EndIf
+
+If[INPUT]="freed_over"
+    Set[CHONK_FREED_COUNT]= "9999"
+    Set[CHONK_ARG_ID]= "1"
+    CallFunction[CHONK_Free]
+EndIf
+
+If[INPUT]="clear"
+    ClearScreen
+EndIf
+
+If[INPUT]="exit"
+    Goto[PE_DONE]
+EndIf
+
+Goto[PE_LOOP]
+Label[PE_DONE]
+ResetColor
+ClearScreen

@@ -1,0 +1,25 @@
+startprogram 
+    startsection // CHONKER Declaration
+        Set[CHONK_UNIT_SIZE]= "1024"
+        Set[CHONK_TOTAL_UNITS]= "4096"
+        Set[CHONK_USED_UNITS]= "1"
+        Set[CHONK_FREED_COUNT]= "0"
+    endsection
+    
+    startsection // CHONKER Functions
+    StartFunction[CHONK_Format]
+        Set[CHONK_USED_UNITS]= "1"
+    EndFunction
+
+    StartFunction[CHONK_Alloc]
+
+    If[CHONK_USED_UNITS]>=CHONK_TOTAL_UNITS
+        Return["-1"]
+    EndIf
+    Set[ID]=CHONK_USED_UNITS
+    Set[CHONK_USED_UNITS]= Math(<`CHONK_USED_UNITS`>+1)
+    Return[ID]
+    EndFunction
+
+endsection
+endprogram
